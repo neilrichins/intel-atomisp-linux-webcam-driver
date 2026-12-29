@@ -47,9 +47,9 @@ MODULE_PARM_DESC(full_height, "Enable the supervised 1280x960 mode");
 static bool continuous;
 module_param(continuous, bool, 0444);
 MODULE_PARM_DESC(continuous, "Enable supervised streaming");
-static unsigned int stream_seconds = ATOMISP_VGA_DEFAULT_STREAM_SECONDS;
+static unsigned int stream_seconds;
 module_param(stream_seconds, uint, 0444);
-MODULE_PARM_DESC(stream_seconds, "Continuous stream limit in seconds (default 20, maximum 90)");
+MODULE_PARM_DESC(stream_seconds, "Optional stream duration in seconds (default 0, no duration limit)");
 
 static int vga_open(struct file *file)
 {
@@ -307,11 +307,6 @@ static int __init vga_init(void)
 
 	if (!dmi_match(DMI_BOARD_NAME, "815D"))
 		return -ENODEV;
-	if (!stream_seconds || stream_seconds > ATOMISP_VGA_MAX_STREAM_SECONDS) {
-		pr_err("atomisp-vga: stream_seconds must be between 1 and %u\n",
-		       ATOMISP_VGA_MAX_STREAM_SECONDS);
-		return -EINVAL;
-	}
 
 	mutex_init(&vga.mutex);
 	spin_lock_init(&vga.buffers_lock);

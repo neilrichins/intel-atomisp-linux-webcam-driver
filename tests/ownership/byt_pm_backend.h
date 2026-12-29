@@ -65,8 +65,6 @@ int atomisp_byt_pm_confirm_fault_off(struct atomisp_byt_pm *pm);
 #define ATOMISP_4_3_HEIGHT 960
 #define ATOMISP_HD_STRIDE (ATOMISP_HD_WIDTH * 2)
 #define ATOMISP_HD_BYTES (ATOMISP_HD_STRIDE * ATOMISP_HD_HEIGHT)
-#define ATOMISP_VGA_DEFAULT_STREAM_SECONDS 20
-#define ATOMISP_VGA_MAX_STREAM_SECONDS 90
 
 struct atomisp_vga_destination {
 	void *pixels;

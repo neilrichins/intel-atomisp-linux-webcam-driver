@@ -795,7 +795,7 @@ static int byt_fw_wait_for_frame(struct byt_mmu_trial *trial, void __iomem *dmem
 	unsigned int timeout_ms = trial->copy_burst ? BYT_FW_COPY_BURST_MS : BYT_FW_COPY_FRAME_MS;
 	unsigned long deadline = jiffies + msecs_to_jiffies(timeout_ms);
 	unsigned long next_snapshot = jiffies;
-	unsigned long stream_limit = streaming ? jiffies + trial->capture->stream_seconds * HZ : 0;
+	u64 stream_limit = 0;
 	unsigned int count = 0, timer_events = 0, completed = 0;
 	u64 first_done = 0, last_done = 0;
 	u32 previous_packets = U32_MAX, previous_status = U32_MAX;
@@ -803,6 +803,8 @@ static int byt_fw_wait_for_frame(struct byt_mmu_trial *trial, void __iomem *dmem
 	bool frame_event = false;
 	int ret;
 
+	if (streaming && trial->capture->stream_seconds)
+		stream_limit = ktime_get_ns() + (u64)trial->capture->stream_seconds * NSEC_PER_SEC;
 	pci_info(pm->graphics, "AtomISP raw-copy receiver ready for the bounded sensor test\n");
 	/* Allow the sensor module's ACPI power transitions while the ISP owns the window. */
 	iosf_mbi_punit_release();
@@ -819,7 +821,7 @@ static int byt_fw_wait_for_frame(struct byt_mmu_trial *trial, void __iomem *dmem
 			ret = 0;
 			break;
 		}
-		if (streaming && time_after_eq(jiffies, stream_limit)) {
+		if (stream_limit && ktime_get_ns() >= stream_limit) {
 			ret = -ETIME;
 			break;
 		}
@@ -2336,8 +2338,7 @@ int atomisp_byt_pm_capture_vga(const struct atomisp_vga_capture *capture)
 	    capture->height != ATOMISP_4_3_HEIGHT)
 		return -EINVAL;
 	if (capture->should_stop) {
-		if (!capture->get_frame || !capture->frame_ready ||
-		    !capture->stream_seconds || capture->stream_seconds > ATOMISP_VGA_MAX_STREAM_SECONDS)
+		if (!capture->get_frame || !capture->frame_ready)
 			return -EINVAL;
 	} else if (!capture->pixels) {
 		return -EINVAL;
