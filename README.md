@@ -2,6 +2,12 @@
 
 This repository contains an experimental Linux webcam driver and diagnostic tools for the Intel Atom Image Signal Processor (AtomISP). The current driver exposes a Video4Linux2 (V4L2) device on the **HP Pavilion x2 Detachable 10-n053na**, a Bay Trail tablet with a built-in MT9M114 camera. We have verified real snapshots and short live streams on this model and welcome testers and maintainers who want to help bring up cameras on other Intel Atom devices.
 
+## Downloads
+
+The [current driver pre-release, v0.1.0-rc.2](https://github.com/neilrichins/intel-atomisp-linux-webcam-driver/releases/tag/v0.1.0-rc.2), is for supervised testing on HP board `815D` with Debian 12 kernel `6.1.0-59-amd64`. Under **Assets**, download the prebuilt driver archive and `SHA256SUMS`, then follow the [installation and rollback guide](INSTALL.md).
+
+[Browse all releases](https://github.com/neilrichins/intel-atomisp-linux-webcam-driver/releases).
+
 ## Tested hardware
 
 | Item | Tested configuration |
