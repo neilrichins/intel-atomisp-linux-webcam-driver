@@ -426,6 +426,14 @@ With the same loopback settings, FFplay received 184 to 203 distinct synthetic f
 
 On HP board `815D` with kernel `6.1.0-59-amd64`, FFplay then received 234, 251, 249 and 251 complete 640 × 480 frames from the live camera over four runs in the same supervised boot. The previews lasted 16.58 to 17.71 seconds at about 14 frames per second, with no interval between delivered frames longer than 154 milliseconds. All camera and loopback modules stayed loaded between runs. Firmware termination and sensor standby were verified after each run. These results cover FFplay on the isolated X11 display. Cheese reopen remains intermittent.
 
+### Preview in the normal desktop session
+
+The development modules booted into the HP's normal Debian desktop from a one-time boot entry. FFplay ran as the signed-in user on the desktop display with software rendering. A first 1280 × 720 run delivered video but paused for 4.22 seconds near startup. The next 1280 × 720 run decoded 138 distinct frames at 13.86 frames per second, with a longest interval of 446 milliseconds. The 1280 × 960 preview at the nominal 10-frame-per-second setting decoded 93 distinct frames at 9.86 frames per second, with a longest interval of 187 milliseconds.
+
+Two lid cycles then confirmed recovery in the signed-in desktop. At both resolutions, closing the lid stopped the driver before Linux froze userspace. Firmware termination, memory mapping restoration, and sensor standby were verified. After reopening the lid, a fresh FFplay instance decoded 120 frames over 8.622 seconds at 1280 × 720 and 93 frames over 9.313 seconds at 1280 × 960. The longest frame intervals after reopen were 402 and 180 milliseconds, respectively. A desktop lid inhibitor had to be stopped for this temporary session so closing the lid would trigger suspend.
+
+Cheese stalled during the first 1280 × 720 open. A second open delivered 300 frames over 20.770 seconds with zero skipped sequence numbers. The physical capture and loopback writer stopped cleanly on both runs. The test boot used the signed-in desktop and a separate temporary application configuration for Cheese.
+
 To reproduce the virtual-device test without AtomISP hardware, arrange access to the dedicated loopback as above and replace the bridge command with this 15-second synthetic feed. Start the viewer while the feed is active, then close it and repeat with the same device.
 
 ```bash
