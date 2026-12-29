@@ -169,6 +169,24 @@ The tablet then streamed a live scene at 1280 × 960, switched to 1280 × 720 fo
 
 The one-minute run averaged 29.6 frames per second between the first and last frame, with 12.0% aggregate processor utilization during the capture command. Firmware termination, memory mapping restoration, and sensor standby were verified after every capture. See [Preview 1280 × 960 through the loopback](#preview-1280x960-through-the-loopback) for the application-facing capture path.
 
+## Eight-hour streaming and preview soak
+
+On HP board `815D` with Debian kernel `6.1.0-59-amd64`, all seven modes delivered eight uninterrupted hours in separate runs. The test used a build based on `v0.1.0-rc.1` with its per-stream limit raised from 90 to 29,100 seconds. The published bundle retains the 90-second limit.
+
+| Mode | Complete frames | Longest frame interval |
+| --- | ---: | ---: |
+| Raw 640 × 480 | 1,824,963 | 30.5 ms |
+| Raw 1280 × 720 | 828,713 | 43.3 ms |
+| Raw 1280 × 960 | 853,312 | 45.2 ms |
+| FFplay preview 640 × 480, nominal 14 frames per second | 608,266 | 287.8 ms |
+| FFplay preview 1280 × 720, nominal 14 frames per second | 414,358 | 213.1 ms |
+| FFplay preview 1280 × 960, nominal 10 frames per second | 284,431 | 266.4 ms |
+| FFplay preview 1280 × 960, nominal 15 frames per second | 399,526 | 189.1 ms |
+
+The three raw runs reported zero skipped sequence numbers. An earlier 1280 × 960 raw run timed out after lid-triggered suspend. The test rebooted to stock because it could not verify receiver quiescence or memory mapping restoration. The successful retry used a temporary sleep and lid-switch inhibitor. After the eight-hour 1280 × 720 preview, the harness interrupted its writer during a final frame transfer. The frame converter reported the incomplete transfer after the viewer had reached its target. The imaging unit stopped and restored its mappings. The two 1280 × 960 previews used a corrected shutdown check.
+
+After the final run, the HP returned to its stock boot and removed the temporary test files. The results cover streaming in a supervised boot. Normal desktop installation and recovery from full hardware sleep still need validation.
+
 ## Suspend and resume device callbacks
 
 The `v0.1.0-rc.1` bundle completed 13 self-resuming Linux device suspend tests on HP board `815D` with Debian kernel `6.1.0-59-amd64`. The kernel's `pm_test=devices` setting exercises process freezing and the device suspend and resume callbacks in suspend-to-idle (`s2idle`), then returns before entering the low-power idle state.
