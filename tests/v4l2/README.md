@@ -185,7 +185,7 @@ On HP board `815D` with Debian kernel `6.1.0-59-amd64`, all seven modes delivere
 
 The three raw runs reported zero skipped sequence numbers. An earlier 1280 × 960 raw run timed out after lid-triggered suspend. The test rebooted to stock because it could not verify receiver quiescence or memory mapping restoration. The successful retry used a temporary sleep and lid-switch inhibitor. After the eight-hour 1280 × 720 preview, the harness interrupted its writer during a final frame transfer. The frame converter reported the incomplete transfer after the viewer had reached its target. The imaging unit stopped and restored its mappings. The two 1280 × 960 previews used a corrected shutdown check.
 
-After the final run, the HP returned to its stock boot and removed the temporary test files. The results cover streaming in a supervised boot. Normal desktop installation and recovery from full hardware sleep still need validation.
+After the final run, the HP returned to its stock boot and removed the temporary test files. The results cover streaming in a supervised boot. Normal desktop installation and active stream recovery after full suspend remain release blockers.
 
 ## Suspend and resume device callbacks
 
@@ -197,7 +197,18 @@ The `v0.1.0-rc.1` bundle completed 13 self-resuming Linux device suspend tests o
 | Active raw color-bar and live streams at all three resolutions | All six streams delivered complete frames again through the same open device. The longest delivery gap was 6.95–7.47 seconds across the six runs, with skipped sequence numbers while userspace was frozen. |
 | Active FFplay loopback preview at 640 × 480 and 1280 × 720, and at both nominal rates at 1280 × 960 | All four previews continued on the same open device and displayed distinct frames after resume. |
 
-Firmware termination, memory mapping restoration, and sensor standby were verified after the captures. The HP returned to its stock boot afterward. Full low-power suspend and hardware wake remain unverified. The tested system exposed only `s2idle` and its real-time clock rejected wake alarms.
+Firmware termination, memory mapping restoration, and sensor standby were verified after the captures. The HP returned to its stock boot afterward. The tested system exposed only `s2idle` and its real-time clock rejected wake alarms.
+
+### Lid-triggered suspend on the HP
+
+The development build at `bed47cc` ran two physical lid tests at 1280 × 960 in a supervised boot. In both tests, closing the lid entered suspend-to-idle and reopening it resumed the same Linux boot.
+
+| Camera state at lid close | Result after lid reopen |
+| --- | --- |
+| Idle after a color-bar snapshot | A new snapshot matched the pre-suspend frame byte for byte. |
+| Active raw live stream | Frame delivery stopped. Firmware terminated and the sensor reached standby. The driver could not verify receiver quiescence or memory mapping restoration, so the trial rebooted into stock Debian. |
+
+These results cover the tested HP and kernel. The failed stream was stopped after wake, and the trial skipped further camera access until reboot.
 
 ## Live color preview with FFplay
 

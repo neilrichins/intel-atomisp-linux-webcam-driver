@@ -99,7 +99,13 @@ awk '
 ' "$work/i915-dependencies"
 cp "$root/$module_dir"/{modules.dep,modules.dep.bin} "$work/overlay/$module_dir/"
 (cd "$work/overlay" && find . -print0 | cpio --null -o -H newc --quiet) > "$work/overlay.cpio"
-cat "$stock" "$work/overlay.cpio" > "$work/trial.img"
+# The uncompressed archive must start on a four-byte boundary.
+padding=$(( (4 - $(stat -c %s "$stock") % 4) % 4 ))
+{
+    cat "$stock"
+    dd if=/dev/zero bs=1 count="$padding" status=none
+    cat "$work/overlay.cpio"
+} > "$work/trial.img"
 install -m 0600 "$work/trial.img" "$trial"
 install -D -m 0644 "$FIRMWARE" /lib/firmware/atomisp-camera-tests/shisp_2400b0_v21.bin
 ```
