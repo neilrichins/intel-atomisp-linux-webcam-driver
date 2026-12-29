@@ -185,7 +185,7 @@ On HP board `815D` with Debian kernel `6.1.0-59-amd64`, all seven modes delivere
 
 The three raw runs reported zero skipped sequence numbers. An earlier 1280 × 960 raw run timed out after lid-triggered suspend. The test rebooted to stock because it could not verify receiver quiescence or memory mapping restoration. The successful retry used a temporary sleep and lid-switch inhibitor. After the eight-hour 1280 × 720 preview, the harness interrupted its writer during a final frame transfer. The frame converter reported the incomplete transfer after the viewer had reached its target. The imaging unit stopped and restored its mappings. The two 1280 × 960 previews used a corrected shutdown check.
 
-After the final run, the HP returned to its stock boot and removed the temporary test files. The results cover streaming in a supervised boot. Normal desktop installation and active stream recovery after full suspend remain release blockers.
+After the final run, the HP returned to its stock boot and removed the temporary test files. The results cover streaming in a supervised boot. See [Lid-triggered suspend on the HP](#lid-triggered-suspend-on-the-hp) for suspend and reopen behavior.
 
 ## Suspend and resume device callbacks
 
@@ -209,6 +209,10 @@ The development build at `bed47cc` ran two physical lid tests at 1280 × 960 in 
 | Active raw live stream | Frame delivery stopped. Firmware terminated and the sensor reached standby. The driver could not verify receiver quiescence or memory mapping restoration, so the trial rebooted into stock Debian. |
 
 These results cover the tested HP and kernel. The failed stream was stopped after wake, and the trial skipped further camera access until reboot.
+
+The development driver now requests that active capture stop before system sleep, while the imaging hardware is still available. It reports a queue error to the capture application so it can close the device and reopen after wake. If the imaging processor does not reach its idle state, the driver rejects the suspend request.
+
+In a subsequent physical lid test, the driver stopped a live 1280 × 960 stream before Linux froze userspace. The log verified firmware termination, memory mapping restoration, and sensor standby before sleep. After waking on the same boot, the application reopened at 1280 × 960 and captured 150 frames over 5.030 seconds with zero skipped sequence numbers. A fresh 1280 × 720 open delivered 88 frames over 3.024 seconds with zero skipped sequence numbers. Both streams shut down cleanly.
 
 ## Live color preview with FFplay
 

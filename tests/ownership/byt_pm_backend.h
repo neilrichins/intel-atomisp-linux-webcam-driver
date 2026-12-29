@@ -87,5 +87,6 @@ struct atomisp_vga_capture {
 };
 
 int atomisp_byt_pm_capture_vga(const struct atomisp_vga_capture *capture);
+bool atomisp_byt_pm_capture_idle(void);
 
 #endif

@@ -2374,6 +2374,17 @@ unlock:
 	return ret;
 }
 
+bool atomisp_byt_pm_capture_idle(void)
+{
+	bool idle;
+
+	mutex_lock(&owner_lock);
+	idle = !owner || owner->model.state == ATOMISP_COLD ||
+	       owner->model.state == ATOMISP_SUSPENDED;
+	mutex_unlock(&owner_lock);
+	return idle;
+}
+
 int atomisp_byt_pm_handoff(struct atomisp_byt_pm *pm)
 {
 	struct atomisp_power_handoff saved;
@@ -2443,6 +2454,7 @@ EXPORT_SYMBOL_GPL(atomisp_byt_pm_trial_mmu_bases);
 EXPORT_SYMBOL_GPL(atomisp_byt_pm_trial_scratch_mapping);
 EXPORT_SYMBOL_GPL(atomisp_byt_pm_trial_firmware);
 EXPORT_SYMBOL_GPL(atomisp_byt_pm_capture_vga);
+EXPORT_SYMBOL_GPL(atomisp_byt_pm_capture_idle);
 EXPORT_SYMBOL_GPL(atomisp_byt_pm_inspect_config);
 EXPORT_SYMBOL_GPL(atomisp_byt_pm_handoff);
 #else

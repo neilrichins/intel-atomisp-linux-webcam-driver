@@ -2,6 +2,7 @@
 #include <linux/capability.h>
 #include <linux/dmi.h>
 #include <linux/module.h>
+#include <linux/suspend.h>
 #include <linux/workqueue.h>
 #include <media/v4l2-device.h>
 #include <media/v4l2-fh.h>
@@ -38,6 +39,7 @@ struct atomisp_vga_video {
 	struct work_struct capture_work;
 	const struct atomisp_video_mode *mode;
 	bool stopping;
+	bool system_sleep;
 };
 
 static struct atomisp_vga_video vga = { .mode = &vga_modes[0] };
@@ -143,6 +145,13 @@ static int vga_enum_framesizes(struct file *file, void *priv, struct v4l2_frmsiz
 	return 0;
 }
 
+static int vga_streamon(struct file *file, void *priv, enum v4l2_buf_type type)
+{
+	if (vga.system_sleep)
+		return -EBUSY;
+	return vb2_ioctl_streamon(file, priv, type);
+}
+
 static const struct v4l2_ioctl_ops vga_ioctl_ops = {
 	.vidioc_querycap = vga_querycap,
 	.vidioc_enum_fmt_vid_cap = vga_enum_fmt,
@@ -154,7 +163,7 @@ static const struct v4l2_ioctl_ops vga_ioctl_ops = {
 	.vidioc_querybuf = vb2_ioctl_querybuf,
 	.vidioc_qbuf = vb2_ioctl_qbuf,
 	.vidioc_dqbuf = vb2_ioctl_dqbuf,
-	.vidioc_streamon = vb2_ioctl_streamon,
+	.vidioc_streamon = vga_streamon,
 	.vidioc_streamoff = vb2_ioctl_streamoff,
 };
 
@@ -301,6 +310,50 @@ static const struct vb2_ops vga_queue_ops = {
 	.wait_finish = vb2_ops_wait_finish,
 };
 
+static int vga_system_sleep_notify(struct notifier_block *notifier,
+				   unsigned long event, void *unused)
+{
+	bool streaming;
+	int ret = NOTIFY_OK;
+
+	switch (event) {
+	case PM_SUSPEND_PREPARE:
+	case PM_HIBERNATION_PREPARE:
+	case PM_RESTORE_PREPARE:
+		mutex_lock(&vga.mutex);
+		vga.system_sleep = true;
+		streaming = vb2_is_streaming(&vga.queue);
+		if (streaming) {
+			/* Drain capture before the graphics device enters system sleep. */
+			WRITE_ONCE(vga.stopping, true);
+			cancel_work_sync(&vga.capture_work);
+			vb2_queue_error(&vga.queue);
+		}
+		if (!atomisp_byt_pm_capture_idle()) {
+			pr_err("atomisp-vga: camera hardware not idle before system sleep\n");
+			vga.system_sleep = false;
+			ret = notifier_from_errno(-EBUSY);
+		} else if (streaming) {
+			pr_info("atomisp-vga: stopped capture before system sleep\n");
+		}
+		mutex_unlock(&vga.mutex);
+		return ret;
+	case PM_POST_SUSPEND:
+	case PM_POST_HIBERNATION:
+	case PM_POST_RESTORE:
+		mutex_lock(&vga.mutex);
+		vga.system_sleep = false;
+		mutex_unlock(&vga.mutex);
+		return NOTIFY_OK;
+	default:
+		return NOTIFY_DONE;
+	}
+}
+
+static struct notifier_block vga_sleep_notifier = {
+	.notifier_call = vga_system_sleep_notify,
+};
+
 static int __init vga_init(void)
 {
 	int ret;
@@ -338,9 +391,14 @@ static int __init vga_init(void)
 	vga.device.lock = &vga.mutex;
 	vga.device.release = video_device_release_empty;
 	vga.device.device_caps = V4L2_CAP_VIDEO_CAPTURE | V4L2_CAP_STREAMING;
+	ret = register_pm_notifier(&vga_sleep_notifier);
+	if (ret)
+		goto unregister_v4l2;
+
 	ret = video_register_device(&vga.device, VFL_TYPE_VIDEO, -1);
 	if (!ret)
 		return 0;
+	unregister_pm_notifier(&vga_sleep_notifier);
 unregister_v4l2:
 	v4l2_device_unregister(&vga.v4l2);
 	return ret;
@@ -349,6 +407,7 @@ module_init(vga_init);
 
 static void __exit vga_exit(void)
 {
+	unregister_pm_notifier(&vga_sleep_notifier);
 	video_unregister_device(&vga.device);
 	v4l2_device_unregister(&vga.v4l2);
 }
