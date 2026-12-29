@@ -129,15 +129,15 @@ rmmod atomisp_vga_v4l2
 rmmod mt9m114_id_test
 ```
 
-Check for two `STREAMOFF succeeded` reports and two `AtomISP streaming completed` lines with result `0`. Confirm firmware termination and sensor standby after both streams. The development build streams until the application stops capture or the driver detects an error. Its optional `stream_seconds` parameter defaults to zero for no duration limit. A positive value imposes a per-stream limit, and the driver reports a queue error if that limit expires. The `v0.1.0-rc.1` bundle defaults to 20 seconds and accepts 1 through 90. When the application has no buffer queued, the driver discards the frame and leaves a gap in V4L2 sequence numbers.
+Check for two `STREAMOFF succeeded` reports and two `AtomISP streaming completed` lines with result `0`. Confirm firmware termination and sensor standby after both streams. The `v0.1.0-rc.2` build streams until the application stops capture or the driver detects an error. Its optional `stream_seconds` parameter defaults to zero for no duration limit. A positive value imposes a per-stream limit, and the driver reports a queue error if that limit expires. The `v0.1.0-rc.1` bundle defaults to 20 seconds and accepts 1 through 90. When the application has no buffer queued, the driver discards the frame and leaves a gap in V4L2 sequence numbers.
 
 The `v0.1.0-test.2` modules captured matching reference color-bar snapshots at both resolutions and streamed 75 complete color-bar frames at 1280 × 720 and 60 at 640 × 480. With the same live sensor bind, the device then streamed 347 frames over 12.027 seconds at 1280 × 720, switched to 319 frames over 5.006 seconds at 640 × 480, and returned to 1280 × 720 for 145 frames over 5.006 seconds. None of the live runs reported a sequence gap. The longest gaps in the two 720p runs were 36.4 and 43.5 milliseconds. The capture command used 15.3% and 11.4% aggregate processor time in those runs. All seven captures verified firmware termination, memory mapping restoration, and sensor standby.
 
-For the endurance test, pass `60` as the checker's duration. If using the release candidate bundle, load the video module with `continuous=1 stream_seconds=75` to leave time for stream startup and shutdown. With the released modules and the same sensor bind, the first 1280 × 720 live run delivered 1,728 frames over 60.000 seconds, and a fresh open delivered 1,728 over 60.017 seconds. Both ran at approximately 28.8 frames per second with zero sequence gaps. The longest intervals were 36.8 and 41.3 milliseconds. Aggregate processor utilization was 10.7% and 9.8% during the respective capture commands. Both streams stopped cleanly, with firmware termination, memory mapping restoration, and sensor standby verified.
+For the endurance test, pass `60` as the checker's duration. If using the older `v0.1.0-rc.1` bundle, load the video module with `continuous=1 stream_seconds=75` to leave time for stream startup and shutdown. With the released modules and the same sensor bind, the first 1280 × 720 live run delivered 1,728 frames over 60.000 seconds, and a fresh open delivered 1,728 over 60.017 seconds. Both ran at approximately 28.8 frames per second with zero sequence gaps. The longest intervals were 36.8 and 41.3 milliseconds. Aggregate processor utilization was 10.7% and 9.8% during the respective capture commands. Both streams stopped cleanly, with firmware termination, memory mapping restoration, and sensor standby verified.
 
 ## Capture at 1280x960
 
-Use the `v0.1.0-rc.1` bundle or build the modules from the same source revision using the [supervised installation guide](../../INSTALL.md). With the managed sensor loaded in its default color-bar mode, load the video module with `full_height=1` and set `node` to the diagnostic device. The 4:3 mode reads 968 active sensor rows and delivers 960 output rows. The driver reports a 2,560-byte row stride and a 2,457,600-byte frame in `BA10`.
+Use the `v0.1.0-rc.2` bundle or build the modules from the same source revision using the [supervised installation guide](../../INSTALL.md). With the managed sensor loaded in its default color-bar mode, load the video module with `full_height=1` and set `node` to the diagnostic device. The 4:3 mode reads 968 active sensor rows and delivers 960 output rows. The driver reports a 2,560-byte row stride and a 2,457,600-byte frame in `BA10`.
 
 ```bash
 insmod "$MODULES/atomisp_vga_v4l2.ko" full_height=1
@@ -155,7 +155,7 @@ printf '%s\n' '0fb70fba511f365136b1af8a9855afbac570544ffce927998df56fb21e79616f 
     sha256sum --check
 ```
 
-For live streaming, switch to the [managed manual exposure setup](#capture-a-live-scene) and load the video module with `full_height=1 continuous=1`. For the release candidate bundle, add `stream_seconds=75`. Select 1280 × 960 again and run the [stream checker](#stream-and-reopen) for 60 seconds. The software accepts 1 through 995 exposure lines in this mode. The test used 200 lines.
+For live streaming, switch to the [managed manual exposure setup](#capture-a-live-scene) and load the video module with `full_height=1 continuous=1`. For the older `v0.1.0-rc.1` bundle, add `stream_seconds=75`. Select 1280 × 960 again and run the [stream checker](#stream-and-reopen) for 60 seconds. The software accepts 1 through 995 exposure lines in this mode. The test used 200 lines.
 
 On HP board `815D` with Debian kernel `6.1.0-59-amd64`, three separate 1280 × 960 color-bar snapshots matched byte for byte. All 960 rows contained the expected pattern. The 640 × 480 and 1280 × 720 control snapshots matched their reference checksums. Two separate 1280 × 960 color-bar streams delivered 60 and 90 frames, and every delivered frame matched the snapshot checksum.
 
@@ -171,7 +171,7 @@ The one-minute run averaged 29.6 frames per second between the first and last fr
 
 ## Eight-hour streaming and preview soak
 
-On HP board `815D` with Debian kernel `6.1.0-59-amd64`, all seven modes delivered eight uninterrupted hours in separate runs. The test used a build based on `v0.1.0-rc.1` with its per-stream limit raised from 90 to 29,100 seconds. The `v0.1.0-rc.1` bundle retains the 90-second limit. The development build has no default per-stream duration limit.
+On HP board `815D` with Debian kernel `6.1.0-59-amd64`, all seven modes delivered eight uninterrupted hours in separate runs. The test used a build based on `v0.1.0-rc.1` with its per-stream limit raised from 90 to 29,100 seconds. The `v0.1.0-rc.1` bundle retains the 90-second limit. The `v0.1.0-rc.2` build has no default per-stream duration limit.
 
 | Mode | Complete frames | Longest frame interval |
 | --- | ---: | ---: |
@@ -320,7 +320,7 @@ In the supervised HP test, FFplay opened the loopback as an ordinary user on an 
 
 ### Preview 1280x960 through the loopback
 
-Use the [1280 × 960 capture setup](#capture-at-1280x960) and load the video module with `full_height=1 continuous=1`. For the release candidate bundle, add `stream_seconds=45`. Configure the dedicated loopback as above. The bridge converts every second camera frame and uses a nominal preview rate of 15 frames per second.
+Use the [1280 × 960 capture setup](#capture-at-1280x960) and load the video module with `full_height=1 continuous=1`. For the older `v0.1.0-rc.1` bundle, add `stream_seconds=45`. Configure the dedicated loopback as above. The bridge converts every second camera frame and uses a nominal preview rate of 15 frames per second.
 
 ```bash
 sudo bash ./feed-webcam.sh "$sensor" "$loopback" /tmp/atomisp-ba10-to-grbg16 540 1280x960
@@ -358,7 +358,7 @@ sudo v4l2-ctl -d "$loopback" --set-parm=10
 ffplay -an -f video4linux2 -input_format yuyv422 -video_size 1280x960 -framerate 10 "$loopback"
 ```
 
-For the one-minute preview trial, pass `1920` as the input frame count. For the release candidate bundle, use `stream_seconds=85`. This leaves time for FFplay to open the loopback before the measured interval.
+For the one-minute preview trial, pass `1920` as the input frame count. For the older `v0.1.0-rc.1` bundle, use `stream_seconds=85`. This leaves time for FFplay to open the loopback before the measured interval.
 
 On the same HP and Debian kernel, FFplay ran with software rendering for three consecutive trials in one supervised boot. The camera switched to 1280 × 720 between the two 1280 × 960 opens.
 
@@ -384,7 +384,7 @@ Both matched 259-frame runs delivered about 14.4 frames per second. The rotated 
 
 In a separate Cheese reopen test, the rotated feed delivered 225 full 720p frames over 15.545 seconds on the first open, with zero skipped sequence numbers. The second open failed the continuity check on the same virtual device. The physical camera continued streaming during that attempt, and both opens verified firmware termination and sensor standby after capture.
 
-For a longer supervised live preview, load the video module with `continuous=1` and pass `3480` as the bridge's frame count. For the release candidate bundle, add `stream_seconds=90`. Keep the one-time boot, watchdog, and stock fallback in place.
+For a longer supervised live preview, load the video module with `continuous=1` and pass `3480` as the bridge's frame count. For the older `v0.1.0-rc.1` bundle, add `stream_seconds=90`. Keep the one-time boot, watchdog, and stock fallback in place.
 
 With the older Debian `v4l2loopback` 0.12.7 module and the FFmpeg writer, exclusive mode can leave the virtual device without output capability after both clients close. If that happens, unload and reload the dedicated `v4l2loopback` module and recheck its device number. The AtomISP driver and sensor modules can stay loaded.
 

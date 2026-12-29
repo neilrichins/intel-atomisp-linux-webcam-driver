@@ -8,21 +8,21 @@ Before starting, confirm that you can select the stock Debian entry at the physi
 
 ### Use the prebuilt release candidate bundle
 
-Download the module archive and `SHA256SUMS` from the [GitHub release candidate](https://github.com/neilrichins/intel-atomisp-linux-webcam-driver/releases/tag/v0.1.0-rc.1). In the download directory, verify the archive before extracting it.
+Download the module archive and `SHA256SUMS` from the [GitHub release candidate](https://github.com/neilrichins/intel-atomisp-linux-webcam-driver/releases/tag/v0.1.0-rc.2). In the download directory, verify the archive before extracting it.
 
 ```bash
-archive=atomisp-v0.1.0-rc.1-6.1.0-59-amd64.tar.gz
+archive=atomisp-v0.1.0-rc.2-6.1.0-59-amd64.tar.gz
 sha256sum --strict --check <(awk -v archive="$archive" '$2 == archive' SHA256SUMS) &&
     tar -xzf "$archive"
 ```
 
-Set `MODULES` to the absolute path of the extracted `atomisp-v0.1.0-rc.1-6.1.0-59-amd64` directory. Verify the four extracted modules with `(cd "$MODULES" && sha256sum --strict --check MODULES.sha256)`. Obtain a trusted copy of `shisp_2400b0_v21.bin` separately and check its release with the [firmware metadata tool](tests/firmware/README.md). Continue to [Prepare a separate boot image](#2-prepare-a-separate-boot-image).
+Set `MODULES` to the absolute path of the extracted `atomisp-v0.1.0-rc.2-6.1.0-59-amd64` directory. Verify the four extracted modules with `(cd "$MODULES" && sha256sum --strict --check MODULES.sha256)`. Obtain a trusted copy of `shisp_2400b0_v21.bin` separately and check its release with the [firmware metadata tool](tests/firmware/README.md). Continue to [Prepare a separate boot image](#2-prepare-a-separate-boot-image).
 
 ### Build from source
 
 Use an x86-64 build machine with Git, Make, the kernel build tools, and the matching Debian kernel headers. The verified build used GNU Compiler Collection (GCC) 13. On a Debian build host, install `build-essential`, `patch`, `libelf-dev`, and `linux-headers-6.1.0-59-amd64` from the archive that provides the matching kernel. With a matching `deb-src` entry enabled, run `apt-get source linux=6.1.195-1` to extract the source. The Debian snapshot archive preserves package versions that have left the mirrors. [Debian snapshot archive](https://snapshot.debian.org/package/linux/6.1.195-1/)
 
-Set `KERNEL_SOURCE` to an absolute path to the freshly extracted Debian source tree and `KERNEL_HEADERS` to the prepared header directory for `6.1.0-59-amd64` containing `Module.symvers`. On Debian with the matching headers installed, the usual path is `/lib/modules/6.1.0-59-amd64/build`. Run the following in Bash from the repository root.
+Set `KERNEL_SOURCE` to an absolute path to the freshly extracted Debian source tree and `KERNEL_HEADERS` to the prepared header directory for `6.1.0-59-amd64` containing `Module.symvers`. On Debian with the matching headers installed, the usual path is `/lib/modules/6.1.0-59-amd64/build`. Use build and checkout paths without spaces so the kernel build accepts them. Run the following in Bash from the repository root.
 
 ```bash
 set -euo pipefail
@@ -119,6 +119,8 @@ Continue as root on the tablet. In `/boot/grub/custom.cfg`, duplicate the workin
 ```text
 i915.atomisp_pm_claim=1 i915.atomisp_pm_trial=1 atomisp_window_trial=1 systemd.unit=multi-user.target systemd.wants=atomisp-window-trial.timer
 ```
+
+For a supervised desktop trial, replace `systemd.unit=multi-user.target` with `systemd.unit=graphical.target`. Keep the separate boot image, watchdog and fallback timer. The fallback timer controls the test boot independently of the camera stream duration.
 
 The stock entry must remain the default. Create the following two systemd unit files to request a return to the stock entry seven minutes after the trial starts.
 
